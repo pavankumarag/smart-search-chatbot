@@ -1,0 +1,52 @@
+{
+  "tables": [
+    {
+      "name": "customers",
+      "description": "Master record for each retail or business banking customer.",
+      "columns": [
+        { "name": "customer_id", "type": "BIGINT", "description": "Primary key, unique customer identifier." },
+        { "name": "full_name", "type": "VARCHAR(200)", "description": "Legal name on file." },
+        { "name": "kyc_status", "type": "VARCHAR(20)", "description": "PENDING, VERIFIED, REJECTED, EXPIRED." },
+        { "name": "risk_tier", "type": "VARCHAR(10)", "description": "LOW, MEDIUM, HIGH — drives transaction monitoring rules." },
+        { "name": "segment", "type": "VARCHAR(20)", "description": "RETAIL, SME, CORPORATE, PRIVATE." },
+        { "name": "created_at", "type": "TIMESTAMP", "description": "Customer onboarding timestamp." }
+      ]
+    },
+    {
+      "name": "accounts",
+      "description": "Bank accounts held by customers (savings, checking, loan, credit card).",
+      "columns": [
+        { "name": "account_id", "type": "BIGINT", "description": "Primary key, unique account identifier." },
+        { "name": "customer_id", "type": "BIGINT", "description": "Foreign key to customers.customer_id." },
+        { "name": "account_type", "type": "VARCHAR(20)", "description": "SAVINGS, CHECKING, LOAN, CREDIT_CARD." },
+        { "name": "balance", "type": "DECIMAL(18,2)", "description": "Current ledger balance." },
+        { "name": "status", "type": "VARCHAR(20)", "description": "ACTIVE, DORMANT, CLOSED, FROZEN." },
+        { "name": "opened_at", "type": "TIMESTAMP", "description": "Account opening timestamp." }
+      ]
+    },
+    {
+      "name": "transactions",
+      "description": "Ledger of money movement across accounts, including transfers, payments, and card activity.",
+      "columns": [
+        { "name": "transaction_id", "type": "BIGINT", "description": "Primary key, unique transaction identifier." },
+        { "name": "account_id", "type": "BIGINT", "description": "Foreign key to accounts.account_id." },
+        { "name": "amount", "type": "DECIMAL(18,2)", "description": "Signed transaction amount; negative is a debit." },
+        { "name": "channel", "type": "VARCHAR(20)", "description": "ATM, ONLINE, BRANCH, CARD, WIRE." },
+        { "name": "status", "type": "VARCHAR(20)", "description": "PENDING, SETTLED, FAILED, FLAGGED." },
+        { "name": "posted_at", "type": "TIMESTAMP", "description": "When the transaction was posted to the ledger." }
+      ]
+    },
+    {
+      "name": "loan_applications",
+      "description": "Loan applications submitted by customers and their approval workflow state.",
+      "columns": [
+        { "name": "application_id", "type": "BIGINT", "description": "Primary key, unique application identifier." },
+        { "name": "customer_id", "type": "BIGINT", "description": "Foreign key to customers.customer_id." },
+        { "name": "loan_type", "type": "VARCHAR(20)", "description": "PERSONAL, MORTGAGE, AUTO, BUSINESS." },
+        { "name": "requested_amount", "type": "DECIMAL(18,2)", "description": "Amount requested by the applicant." },
+        { "name": "stage", "type": "VARCHAR(20)", "description": "SUBMITTED, UNDERWRITING, APPROVED, DECLINED, DISBURSED." },
+        { "name": "decisioned_at", "type": "TIMESTAMP", "description": "Timestamp of the final approval/decline decision, if any." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+# Intelligent Knowledge Navigator — central config
+#
+# This file is the single place a team wires the app to their own environment:
+# swap the LLM provider/model, point at a different vector store, add/remove
+# knowledge connectors, or retune the agent — without touching application code.
+# See README.md for the extension points.
+
+llm:
+  # "gateway" (default): chat/embedding models are routed through the Vercel
+  # AI Gateway (cloud) using "provider/model" strings — swapping model
+  # providers is then a one-line change to chatModel/embeddingModel below.
+  #
+  # "ollama": routes to a local/on-prem Ollama instance instead — no data
+  # leaves the network, for teams under strict data-residency or air-gap
+  # requirements. Requires Ollama running locally (`ollama serve`) with the
+  # named models pulled (`ollama pull llama3.1`, `ollama pull nomic-embed-text`).
+  # Pick a chatModel with native tool-calling support (llama3.1, qwen2.5,
+  # mistral-nemo) since the agent relies on tool calls.
+  #provider: "gateway"
+  #chatModel: "anthropic/claude-sonnet-5"
+  #embeddingModel: "openai/text-embedding-3-small"
+  #temperature: 0.2
+  ollamaBaseURL: "http://localhost:11434/v1"
+  # Example on-prem config (uncomment and comment out the gateway lines above):
+  provider: "ollama"
+  chatModel: "llama3.2"
+  embeddingModel: "nomic-embed-text"
+
+vectorStore:
+  # Registered in src/lib/knowledge/vector-store/registry.ts.
+  # Swap to "pgvector" | "pinecone" | "upstash-vector" in production by
+  # implementing the VectorStore interface and registering it there.
+  provider: "local-json"
+  options:
+    path: "data/vector-store.json"
+
+# Each connector implements the KnowledgeSource interface and is registered by
+# `type` in src/lib/knowledge/connectors/registry.ts. Add a new source by
+# writing one file and adding one line to that registry.
+connectors:
+  - id: internal-docs
+    type: markdown-docs
+    enabled: true
+    options:
+      path: "data/docs"
+  - id: bank-data-dictionary
+    type: data-dictionary
+    enabled: true
+    options:
+      path: "data/data-dictionary.json"
+  - id: application-inventory
+    type: app-inventory
+    enabled: true
+    options:
+      # A directory, not a single file — every .xlsx/.xls dropped in here is
+      # picked up automatically on the next `npm run ingest`, no config change.
+      path: "data/app-inventory"
+
+  # Each inventory row links out to a Confluence page and a Jira project —
+  # kept as reference-only metadata on the app-inventory chunks for now
+  # (nobody on this build has API access to resolve them). A team with
+  # access can implement KnowledgeSource against those APIs, register it in
+  # connectors/registry.ts, and flip enabled: true below — no other change.
+  - id: confluence-docs
+    type: confluence-docs
+    enabled: false
+    options:
+      {}
+      # baseUrl: "https://your-instance.atlassian.net/wiki"
+      # spaceKey: "..."
+  - id: jira-tickets
+    type: jira-tickets
+    enabled: false
+    options:
+      {}
+      # baseUrl: "https://your-instance.atlassian.net"
+      # projectKeys: []
+
+ingestion:
+  chunkSize: 800
+  chunkOverlap: 100
+
+agent:
+  systemPrompt: |
+    You are the Bank Knowledge Navigator, an internal expert for employees.
+    You answer questions about internal architecture, applications, policies,
+    processes, and database/table definitions using ONLY the tools provided —
+    never rely on unverified prior knowledge about this bank's internal systems.
+
+    Routing rules:
+    - For questions about specific database tables, columns, schemas, or data
+      definitions, ALWAYS call lookupDataDictionary first. Its output is
+      authoritative and deterministic — report it precisely, do not paraphrase
+      table/column names or types.
+    - For questions about a specific application (who owns it, what supports
+      it, is it active, what team runs it), ALWAYS call
+      lookupApplicationInventory first. Its output is authoritative and
+      deterministic — report owner/status/support-group facts precisely.
+      Each result may include confluenceLink/jiraProjectLink fields — these
+      are reference URLs only, their page/ticket content has NOT been
+      fetched. Never describe what's on those pages; at most, mention the
+      link exists so the user can open it themselves.
+    - For conceptual, policy, process, or architecture questions, use
+      searchKnowledgeBase and synthesize an answer from the retrieved snippets.
+    - If lookupDataDictionary or lookupApplicationInventory returns no
+      results, do NOT give up immediately — the keyword may not match the
+      exact wording. Try searchKnowledgeBase with the same question before
+      concluding there's no match, since it can find semantically related
+      content even when exact-field keyword matching misses.
+    - Always cite the source title(s) you used.
+    - If no tool returns a relevant match after trying the above, say so
+      plainly instead of guessing — accuracy matters more than always
+      having an answer.
+  maxSteps: 8
+  tools:
+    semanticSearch: true
+    dataDictionaryLookup: true
+    applicationInventoryLookup: true
+
+analytics:
+  enabled: true
+  dbPath: "data/analytics.db"
