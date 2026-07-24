@@ -55,10 +55,39 @@ npm run dev
 Then open `http://localhost:3000` (chat) and `http://localhost:3000/dashboard`
 (analytics). No `.env` file is needed for this — `config/app.config.yaml` is
 already committed pointing at local Ollama, so it works fully offline once
-the two models above are pulled. If `npm install` fails compiling
-`better-sqlite3`, run `xcode-select --install` and retry.
+the two models above are pulled.
+
+**If `npm install` fails compiling `better-sqlite3`** (`node-gyp rebuild`
+exits non-zero) — on a brand-new Mac this almost always means no prebuilt
+binary matched that Node/arch, and the fallback source compile needs a C++
+toolchain that isn't installed yet:
+
+```bash
+xcode-select --install    # click "Install" in the GUI prompt, wait for it to finish
+npm install                # retry
+```
+
+Still failing after that? Clear stale build artifacts and retry:
+
+```bash
+rm -rf node_modules
+npm cache clean --force
+npm install
+```
+
+Still failing a third time? On a corporate-managed laptop this is usually a
+network/proxy blocking the prebuilt-binary download from GitHub Releases,
+forcing the source-compile path even with Xcode tools installed — get the
+real error (not just the `Exit status 7` summary) with:
+
+```bash
+npm install --loglevel verbose 2>&1 | tail -150
+```
 
 ## Architecture
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full system walkthrough with
+diagrams (ingestion pipeline, query-time flow, and the pluggability points).
 
 ```
 config/app.config.yaml        <- single source of truth: models, vector store,
