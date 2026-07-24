@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
+import Image from "next/image";
+
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Knowledge Navigator",
+  title: "dbKite",
   description: "Intelligent Knowledge Navigator for Applications and Architecture",
 };
 
@@ -31,8 +33,13 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[#f9f9f7] text-[#0b0b0b] dark:bg-[#0d0d0d] dark:text-white">
         <header className="border-b border-black/10 dark:border-white/10">
           <nav className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-            <Link href="/" className="text-sm font-semibold tracking-tight">
-              Knowledge Navigator
+            <Link href="/" className="flex items-center gap-2 text-2xl font-bold text-blue-600 tracking-wide">
+            <Image
+              src="/logo.svg"
+              alt="dbKite Logo"
+              width={40}
+              height={40}/>
+              <span>dbKite</span>
             </Link>
             <div className="flex gap-6 text-sm text-[#52514e] dark:text-[#c3c2b7]">
               <Link href="/" className="hover:text-inherit">
